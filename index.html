@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#5DB8F0" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="출석부" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>주일학교 출석부</title>
+  <link rel="stylesheet" href="css/app.css" />
+</head>
+<body>
+  <header id="topbar">
+    <img class="tb-cloud c1" src="img/tw/2601.svg" alt="" /><img class="tb-cloud c2" src="img/tw/2601.svg" alt="" />
+    <img class="tb-logo" src="img/tw/26ea.svg" alt="" />
+    <div class="tb-title">
+      <span id="tb-church">주일학교 출석부</span>
+      <small id="tb-sync" class="sync"></small>
+    </div>
+    <button class="icon-btn" data-act="refresh" aria-label="새로고침">⟳</button>
+    <button class="icon-btn" data-act="tab" data-tab="admin" aria-label="관리" style="position:relative"><img class="tw" src="img/tw/2699.svg" alt="관리" /><b id="member-badge" class="badge" style="top:-4px;left:auto;right:-4px" hidden></b></button>
+  </header>
+
+  <main id="view"></main>
+
+  <nav id="tabbar">
+    <button data-act="tab" data-tab="home"><i><img src="img/tw/1f3e0.svg" alt="" /></i><span>홈</span></button>
+    <button data-act="tab" data-tab="check"><i><img src="img/tw/2705.svg" alt="" /></i><span>출석체크</span></button>
+    <button data-act="tab" data-tab="sheet"><i><img src="img/tw/1f4ca.svg" alt="" /></i><span>출석부</span></button>
+    <button data-act="tab" data-tab="talent"><i><img src="img/tw/1fa99.svg" alt="" /></i><span>달란트</span></button>
+    <button data-act="tab" data-tab="notice"><i><img src="img/tw/1f4e2.svg" alt="" /></i><span>공지</span><b id="notice-badge" class="badge" hidden></b></button>
+    <button data-act="tab" data-tab="staff"><i><img src="img/tw/1f465.svg" alt="" /></i><span>교사</span></button>
+  </nav>
+
+  <div id="modal" hidden></div>
+  <div id="toast" hidden></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
