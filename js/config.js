@@ -6,5 +6,5 @@ window.APP_CONFIG = {
   installUrl: 'https://drive.google.com/file/d/1zcPmaEuLI5tXPo0TPx_3pn5pIfPZCkIB/view?usp=sharing',
   // 초대 메시지에 함께 넣을 그림 설명서 링크 (드라이브 '사용설명서' 폴더 · 관리 > 기본 설정에서 바꿀 수 있음)
   manualUrl: 'https://drive.google.com/drive/folders/17rR9nWgYKuT5xPSbs4Mg4JetBv0qSvoy',
-  version: '1.6.9',
+  version: '1.7.0',
 };

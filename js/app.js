@@ -200,7 +200,7 @@ const ATT_LABEL = { O: '출석', L: '출석', X: '결석', '': '미체크' };
 const ATT_SHORT = { O: 'O', L: 'O', X: 'X', '': '·' };
 const ATT_NEXT = { '': 'O', O: 'X', L: 'X', X: 'O' };
 const NOTICE_CATS = ['공지', '행사·일정', '기도제목'];
-const NOTICE_ROLES = ['전도사', '부장집사(1부)', '부장집사(2부)', '총무', '회계'];
+const NOTICE_ROLES = ['전도사', '부장집사(1부)', '부장집사(2부)', '총무(1부)', '총무(2부)', '회계'];
 const canNotice = () => isAdmin() || NOTICE_ROLES.includes(me().role);
 
 function sundaysOf(year, month) {
@@ -301,7 +301,7 @@ async function api(action, payload = {}) {
       res = await fetch(sentUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(Object.assign({ action, token: sentToken }, payload)),
+        body: JSON.stringify(Object.assign({ action, token: sentToken, cv: (window.APP_CONFIG || {}).version || '' }, payload)),
         signal: ctrl.signal,
         redirect: 'follow',
       });
@@ -1167,11 +1167,11 @@ const PHOTO_FIELD_HTML = `<div class="row" style="margin-bottom:12px"><div id="p
   <div class="muted" style="margin-top:4px">사진은 작게 줄여 구글 시트에 저장되고, 빠른 표시를 위해 선생님 폰에도 임시 보관됩니다(로그아웃하면 지워짐).</div></div></div>`;
 
 /* ───────────── 첫 화면: 서버 · 로그인 · 회원가입 ───────────── */
-const ROLES = ['전도사', '부장집사(1부)', '부장집사(2부)', '총무', '회계', '교사'];
+const ROLES = ['전도사', '부장집사(1부)', '부장집사(2부)', '총무(1부)', '총무(2부)', '회계', '교사'];
 /** 교사를 겸할 수 있는 직분 (체크하면 담당 반을 맡음) */
-const TEACH_ROLES = ['부장집사(1부)', '부장집사(2부)', '총무', '회계'];
+const TEACH_ROLES = ['부장집사(1부)', '부장집사(2부)', '총무(1부)', '총무(2부)', '회계'];
 /** 한 분만 맡는 직분 — 승인된 분이 있으면 가입·변경 목록에서 뺌 */
-const SOLO_ROLES = ['전도사', '부장집사(1부)', '부장집사(2부)', '총무', '회계'];
+const SOLO_ROLES = ['전도사', '부장집사(1부)', '부장집사(2부)', '총무(1부)', '총무(2부)', '회계'];
 /** 이 직분을 이미 맡은 다른 승인 회원 */
 const soloHolder = (role, exceptId) => (SOLO_ROLES.includes(role) ? okMembers().find((x) => x.role === role && x.id !== exceptId) : null);
 /** 가입 화면: 서버에 이미 정해진 직분을 물어 목록에서 뺌 (옛 서버면 그대로 둠) */
@@ -1183,7 +1183,7 @@ async function loadSignupRoles() {
     return;
   }
   try {
-    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'roles' }), redirect: 'follow' });
+    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'roles', cv: (window.APP_CONFIG || {}).version || '' }), redirect: 'follow' });
     const j = JSON.parse(await r.text());
     const sel = $('#sg-role');
     if (!j.ok || !Array.isArray(j.taken) || !sel) return;
@@ -1242,15 +1242,15 @@ const GUIDE = [
   { c: '#FF9F43', e: '📖', who: '모든 선생님', t: '주일학교 출석부<br/>한눈에 보기', li: ['<b>앱 설치</b> — 카톡·문자로 받은 링크', '<b>회원가입</b> — 직분을 골라 신청', '<b>관리자 승인</b> — 승인되면 로그인', '<b>반·학생 등록</b> — 처음 한 번 (관리자)', '<b>매주 출석</b> — 주일마다 체크'], tip: '◀ ▶ 를 누르거나 옆으로 밀어서 넘겨 보세요.' },
   { c: '#5DB8F0', e: '📲', who: '모든 선생님', t: '① 앱 설치', li: ['관리자가 보낸 <b>카톡·문자 링크</b>를 엽니다', '<b>다운로드</b> → 받은 파일을 눌러 <b>설치</b>', '"출처를 알 수 없는 앱" 을 물으면 <b>허용</b>', '설치 후 <b>주일학교 출석부</b> 앱을 엽니다'], tip: '플레이스토어에 올라가면 스토어에서 바로 설치할 수 있습니다.' },
   { c: '#34B36B', e: '✍️', who: '모든 선생님', t: '② 회원가입', li: ['첫 화면 <b>[처음이에요 — 회원가입]</b>', '사진(선택)·성함·<b>직분</b>·생일(양력/음력) 입력', '<b>연락처</b>가 로그인 아이디입니다', '비밀번호(4자 이상) → <b>[가입 신청]</b>', '관리자가 승인하면 로그인할 수 있어요'] },
-  { c: '#A66CFF', e: '🏷️', who: '전도사·부장·총무·회계', t: '직분 고르기', li: ['<b>전도사·부장집사(1부)·부장집사(2부)·총무·회계</b>는 한 분씩만 있습니다', '이미 등록된 직분은 목록에 <b>보이지 않아요</b>', '부장·총무·회계가 반도 맡으면 <b>[교사도 함께 맡음]</b> 체크', '그 밖의 선생님은 <b>교사</b>를 고릅니다'], tip: '직분이 잘못됐으면 관리자가 승인할 때 바꿀 수 있습니다.' },
-  { c: '#FF6B6B', e: '✅', who: '관리자', t: '③ 가입 승인', li: ['관리자는 <b>전도사·부장집사(1부·2부)·총무</b> (직분으로 자동)', '홈의 <b>"가입 승인 대기"</b> 또는 교사 탭 맨 위', '<b>[승인]</b> → 직분·교사 겸직·<b>담당 반</b> 확인 → 승인', '회계·교사는 관리자가 아닙니다 (따로 지정 없음)'], tip: '비밀번호를 잊은 선생님은 ⚙ 관리 → 비밀번호 초기화로 도와주세요.' },
+  { c: '#A66CFF', e: '🏷️', who: '전도사·부장·총무·회계', t: '직분 고르기', li: ['<b>전도사·부장집사(1부·2부)·총무(1부·2부)·회계</b>는 한 분씩만 있습니다', '이미 등록된 직분은 목록에 <b>보이지 않아요</b>', '부장·총무·회계가 반도 맡으면 <b>[교사도 함께 맡음]</b> 체크', '그 밖의 선생님은 <b>교사</b>를 고릅니다'], tip: '직분이 잘못됐으면 관리자가 승인할 때 바꿀 수 있습니다.' },
+  { c: '#FF6B6B', e: '✅', who: '관리자', t: '③ 가입 승인', li: ['관리자는 <b>전도사·부장집사(1부·2부)·총무(1부·2부)</b> (직분으로 자동)', '홈의 <b>"가입 승인 대기"</b> 또는 교사 탭 맨 위', '<b>[승인]</b> → 직분·교사 겸직·<b>담당 반</b> 확인 → 승인', '회계·교사는 관리자가 아닙니다 (따로 지정 없음)'], tip: '비밀번호를 잊은 선생님은 ⚙ 관리 → 비밀번호 초기화로 도와주세요.' },
   { c: '#FF8FB1', e: '🏫', who: '관리자', t: '④ 처음 한 번 설정', li: ['오른쪽 위 <b>⚙</b> → <b>기본 설정</b> (교회·부서·부·달란트 규칙)', '<b>반 관리 → [반 추가]</b>', '<b>학생 명부 → [+ 학생 추가]</b> 또는 [여러 명 한번에]', '⚙ → <b>카카오톡 / 문자로 선생님 초대</b>'] },
   { c: '#FF9F43', e: '🙋', who: '모든 선생님', t: '⑤ 매주 출석 체크', li: ['<b>출석체크</b> 탭 → 주일 날짜 → 반 고르기', '<b>출석</b> 버튼: 누를 때마다 출석 ↔ 결석', '이번 주 <b>큐티</b>를 했으면 체크', '다 왔으면 <b>[미체크 → 모두 출석]</b>', '누르는 즉시 <b>자동 저장</b>, 인터넷이 끊겨도 나중에 올라가요'], tip: '아이 옆 [달란트] 버튼을 누르면 특새·보너스 달란트·메모를 적을 수 있어요.' },
   { c: '#E0A800', e: '🪙', who: '모든 선생님', t: '달란트', li: ['출석·큐티 달란트는 <b>자동 계산</b>', '보너스: 출석체크에서 아이 옆 <b>[달란트]</b> 버튼', '쓴 달란트: <b>달란트 탭 → 아이 이름 → 사용 기록 추가</b>', '담당 반이 아니면 <b>🙏 달란트 요청</b> → 전도사·부장·총무님이 처리'] },
   { c: '#5DB8F0', e: '📢', who: '모든 선생님', t: '공지 · 일정 · 생일', li: ['<b>공지</b> 탭: 모두 읽기 · 쓰기는 전도사·부장·총무·회계', '<b>일정</b>: 홈 "다가오는 일정" → 달력 → [+ 일정 추가]', '일정 입력은 관리자(전도사·부장·총무)', '선생님 <b>생일</b>은 홈·달력에, 아이 생일은 홈·출석체크에 자동으로 떠요'] },
   { c: '#7A5CFF', e: '⛪', who: '직분별 역할', t: '전도사님', li: ['<b>모든 반</b> 아이의 출석·달란트·정보 관리', '공지 쓰기 · <b>일정</b> 입력', '선생님들의 <b>달란트 요청</b> 받아 처리', '<b>관리자</b>: 가입 승인·반·설정 관리'], tip: '담당 반 없이 부서 전체를 돌봅니다.' },
   { c: '#34B36B', e: '🤝', who: '직분별 역할', t: '부장집사님 (1부 · 2부)', li: ['<b>모든 반</b> 아이의 출석·달란트·정보 관리', '공지 쓰기 · <b>일정</b> 입력', '<b>달란트 요청</b> 받아 처리', '<b>관리자</b>: 가입 승인·반·설정 관리', '반을 맡으면 <b>교사 겸직</b> → 그 반 담당 선생님으로 표시'] },
-  { c: '#FF9F43', e: '📋', who: '직분별 역할', t: '총무님', li: ['<b>모든 반</b> 아이의 출석·달란트·정보 관리', '공지 쓰기 · <b>일정</b> 입력', '<b>달란트 요청</b> 받아 처리', '<b>관리자</b>: 가입 승인·반·설정 관리', '반을 맡으면 <b>교사 겸직</b> 체크'] },
+  { c: '#FF9F43', e: '📋', who: '직분별 역할', t: '총무님 (1부 · 2부)', li: ['<b>모든 반</b> 아이의 출석·달란트·정보 관리', '공지 쓰기 · <b>일정</b> 입력', '<b>달란트 요청</b> 받아 처리', '<b>관리자</b>: 가입 승인·반·설정 관리', '반을 맡으면 <b>교사 겸직</b> 체크'] },
   { c: '#E0A800', e: '🧾', who: '직분별 역할', t: '회계님', li: ['달란트 <b>사용 기록</b>을 모두 고치고 지울 수 있어요 (정산)', '공지 쓰기', '출석부·달란트 표로 반별 현황 확인', '반을 맡으면 <b>교사 겸직</b> → 그 반 보너스·아이 정보', '<span class="muted">다른 반 보너스는 달란트 요청으로</span>'] },
   { c: '#5DB8F0', e: '✏️', who: '직분별 역할', t: '선생님 (교사)', li: ['출석·큐티 체크 (모든 반 가능)', '<b>담당 반</b> 아이: 보너스 달란트·정보 수정·학생 추가', '달란트 <b>사용 기록</b> 입력 (내가 쓴 것만 수정)', '다른 반 아이는 <b>🙏 달란트 요청</b>', '공지·일정·생일 보기'], tip: '담당 반은 관리자가 정해 줍니다.' },
   { c: '#FF8FB1', e: '💡', who: '모든 선생님', t: '알아 두면 좋아요', li: ['글꼴: ⚙ → 내 계정 → <b>주아체·프리텐다드·쿠키런</b>', '폰을 바꾸면 같은 연락처·비밀번호로 로그인', '비밀번호를 잊으면 <b>관리자</b>에게 초기화 부탁', '화면이 이상하면 위쪽 <b>↻ 새로고침</b>'], tip: '궁금한 점은 전도사님·부장집사님·총무님께 물어보세요 🙏' },
@@ -1872,7 +1872,7 @@ function openNoticeEdit(id) {
 /* ───────────── 관리 ───────────── */
 /* ───────────── 섬기는 사람들 (교역자·임원·교사) ───────────── */
 /* ───────────── 달란트 권한 · 요청 ───────────── */
-const LEADER_ROLES = ['전도사', '부장집사(1부)', '부장집사(2부)', '총무'];
+const LEADER_ROLES = ['전도사', '부장집사(1부)', '부장집사(2부)', '총무(1부)', '총무(2부)'];
 const isLeader = () => isAdmin() || LEADER_ROLES.includes(me().role);
 /** 달란트 부여: 전도사·부장·총무(·관리자)는 모든 반, 선생님은 담당 반 (한 반 선생님 여러 명 모두 가능) */
 const canGrant = (s) => isLeader() || (!!s && !!me().classId && s.classId === me().classId);
@@ -2355,6 +2355,11 @@ function memberFormValue() {
 function openApprove(id) {
   const m = memberById(id);
   if (!m) return;
+  if (m.role && !ROLES.includes(m.role)) {
+    toast('직분 정보가 바뀌었습니다. 최신 자료를 받아온 뒤 다시 열어 주세요.');
+    pull(true);
+    return;
+  }
   openModal(`<h3>가입 승인 — ${esc(m.name)}</h3>
     <div class="row" style="margin-bottom:12px">${avatar('member', m, 64)}<div class="muted">${esc(m.phone)}<br/>${m.birth ? '🎂 ' + esc(birthLabel(m.birth)) : ''}<br/>신청 직분: <b>${esc(m.role)}</b>${m.role === '회계' ? '<br/><small>회계는 달란트 사용 기록을 고칠 수 있어, 확인 후 직접 고르세요</small>' : ''}</div></div>
     ${memberFormFields(m.role === '회계' ? Object.assign({}, m, { role: '교사' }) : m)}
@@ -2364,7 +2369,7 @@ function openApprove(id) {
   bindLeaderWarn(m, '승인하면');
   $('#ap-ok').onclick = async () => {
     $('#ap-ok').disabled = true;
-    if (await mutate('approveMember', Object.assign({ id }, memberFormValue()), `${m.name} 선생님을 승인했습니다.`)) closeModal();
+    if (await mutate('approveMember', Object.assign({ id, fromRole: m.role || '' }, memberFormValue()), `${m.name} 선생님을 승인했습니다.`)) closeModal();
     else $('#ap-ok').disabled = false;
   };
 }
@@ -2386,10 +2391,15 @@ function bindLeaderWarn(m, verb) {
 function openMemberAdmin(id) {
   const m = memberById(id);
   if (!m) return;
+  if (m.role && !ROLES.includes(m.role)) {
+    toast('직분 정보가 바뀌었습니다. 최신 자료를 받아온 뒤 다시 열어 주세요.');
+    pull(true);
+    return;
+  }
   openModal(`<h3>회원 관리 — ${esc(m.name)}</h3>
     ${memberFormFields(m)}
     <p id="ma-warn" style="margin:0 0 12px;padding:10px 12px;border-radius:10px;background:#FFF1E0;color:#B5530A;display:none"></p>
-    <p class="muted" style="margin:0 0 12px">관리자(가입 승인·탈퇴·설정)는 직분으로 자동입니다: 전도사·부장집사(1부·2부)·총무.</p>
+    <p class="muted" style="margin:0 0 12px">관리자(가입 승인·탈퇴·설정)는 직분으로 자동입니다: 전도사·부장집사(1부·2부)·총무(1부·2부). 부장·총무·회계는 [교사도 함께 맡음]을 체크하면 담당 반도 맡습니다.</p>
     <button class="btn block" id="ma-save">저장</button>
     <div class="card" style="margin-top:14px">
       <h3>비밀번호 초기화</h3>
@@ -3062,7 +3072,7 @@ function demoDb() {
     db = {
       settings: { churchName: '송내사랑의교회', deptName: '유년부', parts: '1부,2부', rule_attend: 1, rule_late: 1, rule_qt: 1 },
       members: [
-        mem('dme', '체험관리자', '총무', '1985-03-21', '010-0000-0000', { admin: 'Y' }),
+        mem('dme', '체험관리자', '총무(1부)', '1985-03-21', '010-0000-0000', { admin: 'Y' }),
         mem('dm1', '박요한', '전도사', '1988-07-02', '010-1111-2222', { admin: 'Y' }),
         mem('dm2', '김은혜', '부장집사(1부)', '1975-11-15', '010-2222-3333', { admin: 'Y' }),
         mem('dm3', '이사랑', '부장집사(2부)', '음력 08-15', '010-3333-4444', { admin: 'Y' }),
@@ -3131,13 +3141,27 @@ async function demoApi(action, p) {
   const fixAdmin = () => db.members.forEach((m) => (m.admin = m.status === 'ok' && LEADER_ROLES.includes(m.role) ? 'Y' : ''));
   const leadLeft = (list) => list.some((m) => m.status === 'ok' && LEADER_ROLES.includes(m.role));
   // 체험 계정(dme)은 늘 관리자 직분 — 예전 체험 자료에서 교사 등으로 바뀌었으면 비어 있는 관리자 직분으로 되돌림
+  let demoMigrated = false;
+  // 예전 체험 자료의 '총무'(1명) → 1부·2부로 나뉜 뒤의 '총무(1부)' (서버 migrateChongmu_ 와 같은 규칙: 승인된 분 먼저)
+  if (db.members.some((m) => m.role === '총무')) {
+    const taken = new Set(db.members.filter((m) => m.status === 'ok' && /^총무\([12]부\)$/.test(m.role)).map((m) => m.role));
+    [...db.members.filter((m) => m.role === '총무' && m.status === 'ok'), ...db.members.filter((m) => m.role === '총무' && m.status !== 'ok')].forEach((m) => {
+      const r = !taken.has('총무(1부)') ? '총무(1부)' : !taken.has('총무(2부)') ? '총무(2부)' : '교사';
+      if (m.status === 'ok' && r !== '교사') taken.add(r);
+      m.role = r;
+      if (r === '교사') m.teach = '';
+    });
+    demoMigrated = true;
+  }
   const dmeRow = db.members.find((m) => m.id === 'dme');
   if (dmeRow && !LEADER_ROLES.includes(dmeRow.role)) {
     const free = LEADER_ROLES.find((r) => !db.members.some((m) => m.status === 'ok' && m.role === r));
-    if (!free) db.members.forEach((m) => m.role === '총무' && (m.role = '교사'));
-    Object.assign(dmeRow, { role: free || '총무', status: 'ok' });
+    if (!free) db.members.forEach((m) => m.status === 'ok' && m.role === '총무(1부)' && Object.assign(m, { role: '교사', teach: '' }));
+    Object.assign(dmeRow, { role: free || '총무(1부)', status: 'ok' });
+    demoMigrated = true;
   }
   fixAdmin();
+  if (demoMigrated) LS.set('ss_demo_db', db);
   const meRow = db.members.find((m) => m.id === 'dme');
   const res = { ok: true };
   switch (action) {
@@ -3206,9 +3230,14 @@ async function demoApi(action, p) {
       up(db.members, { id: 'dme', name: p.name, birth: p.birth, phone: p.phone });
       res.me = db.members.find((m) => m.id === 'dme');
       break;
-    case 'approveMember':
+    case 'approveMember': {
+      const pm = db.members.find((m) => m.id === p.id);
+      if (!pm || pm.status !== 'pending') throw new Error('승인 대기 중인 회원이 아닙니다.');
+      if (p.fromRole !== undefined && String(p.fromRole) !== String(pm.role || '')) throw new Error('신청 직분이 바뀌었습니다. 새로고침 후 다시 해 주세요.');
+      if (SOLO_ROLES.includes(p.role) && db.members.some((m) => m.status === 'ok' && m.role === p.role && m.id !== p.id)) throw new Error(p.role + ' 직분은 이미 다른 분이 맡고 있습니다.');
       up(db.members, { id: p.id, status: 'ok', role: p.role, teach: p.teach, classId: p.classId, admin: LEADER_ROLES.includes(p.role) ? 'Y' : '' });
       break;
+    }
     case 'updateMember':
       if (SOLO_ROLES.includes(p.role) && db.members.some((m) => m.status === 'ok' && m.role === p.role && m.id !== p.id)) throw new Error(p.role + ' 직분은 이미 다른 분이 맡고 있습니다.');
       if (!leadLeft(db.members.map((m) => (m.id === p.id ? Object.assign({}, m, { role: p.role }) : m)))) throw new Error('관리자(전도사·부장집사·총무)가 최소 1명은 있어야 합니다.');
